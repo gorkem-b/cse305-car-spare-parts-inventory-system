@@ -1,0 +1,106 @@
+/*
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #2
+ * Author: Görkem Bozkaya - 251805044
+ * File: stock-transactions.component.css - Audit filter grid, movement badges, and live balance preview styles
+ */
+.header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.audit-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 18px;
+}
+
+.filter-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.filter-reset-cell {
+  display: flex;
+  align-items: flex-end;
+}
+
+.clerk-scope-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scope-badge {
+  background: #f1f5f9;
+  color: #334155;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+}
+
+.tx-inbound {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.tx-outbound {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.muted-meta {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin-left: 4px;
+}
+
+.tx-modal {
+  max-width: 600px;
+}
+
+.balance-preview {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  margin-top: 8px;
+}
+
+.balance-preview.preview-warning {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.balance-preview.preview-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: #991b1b;
+}
+
+.preview-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+
+.preview-values {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 0.98rem;
+}
+
+.preview-note {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
