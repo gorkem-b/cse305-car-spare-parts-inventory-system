@@ -1,0 +1,233 @@
+<!--
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #2
+  Author: Görkem Bozkaya - 251805044
+  File: stock-transactions.component.html - Transaction recording modal (live balance preview) & audit log table
+-->
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Stock Transactions &amp; Audit Log (US-05, US-07)</h1>
+      <p class="subtitle">
+        Append-only INBOUND/OUTBOUND movements with pessimistic row-level locking and descending chronological audit trail.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      @if (authService.canExportAuditCsv()) {
+        <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+          Export Audit CSV
+        </button>
+      }
+      @if (authService.canRecordStockTransaction()) {
+        <button type="button" class="btn btn-primary" (click)="openRecordModal()">
+          + Record Transaction
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (errorBanner(); as err) {
+    <div class="error-banner" role="alert">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="errorBanner.set(null)">Dismiss</button>
+    </div>
+  }
+
+  @if (successBanner(); as msg) {
+    <div class="success-banner">{{ msg }}</div>
+  }
+
+  <div class="card">
+    <div class="audit-filter-grid">
+      <div>
+        <label class="filter-label" for="startDateFilter">Start Date</label>
+        <input
+          id="startDateFilter"
+          type="date"
+          class="input-control"
+          [ngModel]="filterStartDate()"
+          (ngModelChange)="filterStartDate.set($event); loadTransactions()" />
+      </div>
+      <div>
+        <label class="filter-label" for="endDateFilter">End Date</label>
+        <input
+          id="endDateFilter"
+          type="date"
+          class="input-control"
+          [ngModel]="filterEndDate()"
+          (ngModelChange)="filterEndDate.set($event); loadTransactions()" />
+      </div>
+      <div>
+        <label class="filter-label" for="partFilter">Part Number</label>
+        <input
+          id="partFilter"
+          type="text"
+          class="input-control"
+          placeholder="e.g. BRK-PAD"
+          [ngModel]="filterPartNumber()"
+          (ngModelChange)="filterPartNumber.set($event); loadTransactions()" />
+      </div>
+      @if (!authService.isClerkOwnTxScoped()) {
+        <div>
+          <label class="filter-label" for="empFilter">Employee Number</label>
+          <input
+            id="empFilter"
+            type="text"
+            class="input-control"
+            placeholder="e.g. EMP-001"
+            [ngModel]="filterEmployeeNumber()"
+            (ngModelChange)="filterEmployeeNumber.set($event); loadTransactions()" />
+        </div>
+      } @else {
+        <div class="clerk-scope-note">
+          <span class="filter-label">Audit Scope</span>
+          <span class="badge scope-badge">Scoped to Own Transactions (R Own)</span>
+        </div>
+      }
+      <div>
+        <label class="filter-label" for="typeFilter">Type</label>
+        <select
+          id="typeFilter"
+          class="select-control"
+          [ngModel]="filterType()"
+          (ngModelChange)="filterType.set($event); loadTransactions()">
+          <option value="">All Types</option>
+          <option value="INBOUND">INBOUND</option>
+          <option value="OUTBOUND">OUTBOUND</option>
+        </select>
+      </div>
+      <div class="filter-reset-cell">
+        <button type="button" class="btn btn-secondary" (click)="resetFilters()">Reset Filters</button>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Transaction #</th>
+          <th>Date (Newest First)</th>
+          <th>Type</th>
+          <th>Quantity</th>
+          <th>Spare Part</th>
+          <th>Recorded By (Staff)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tx of transactions(); track tx.id) {
+          <tr>
+            <td><code>{{ tx.transactionNumber }}</code></td>
+            <td>{{ tx.date | date:'yyyy-MM-dd HH:mm:ss' }}</td>
+            <td>
+              <span class="badge" [class.tx-inbound]="tx.transactionType === 'INBOUND'" [class.tx-outbound]="tx.transactionType === 'OUTBOUND'">
+                {{ tx.transactionType }}
+              </span>
+            </td>
+            <td><strong>{{ tx.quantity }}</strong></td>
+            <td>
+              <code>{{ tx.partNumber }}</code> — {{ tx.partName }}
+            </td>
+            <td>
+              <strong>{{ tx.employeeFullName }}</strong>
+              <span class="muted-meta">({{ tx.employeeNumber }})</span>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty-state">
+              No StockTransaction audit entries match the active filters.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (modalOpen() && authService.canRecordStockTransaction()) {
+  <div class="modal-backdrop">
+    <div class="modal-panel tx-modal">
+      <div class="modal-header">
+        <h2>Record Stock Transaction (US-05)</h2>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModal()">Close</button>
+      </div>
+
+      @if (errorBanner(); as modalErr) {
+        <div class="error-banner" role="alert">
+          <span>{{ modalErr }}</span>
+        </div>
+      }
+
+      <form [formGroup]="txForm" (ngSubmit)="submitTransaction()">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="txTypeSelect">Movement Type</label>
+            <select id="txTypeSelect" class="select-control" formControlName="transactionType">
+              <option value="INBOUND">INBOUND (+ Add Stock)</option>
+              <option value="OUTBOUND">OUTBOUND (− Deduct Stock)</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="txNumberInput">Transaction Number (Optional)</label>
+            <input
+              id="txNumberInput"
+              type="text"
+              class="input-control"
+              formControlName="transactionNumber"
+              placeholder="Auto-generated if blank" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="txPartSelect">Target SparePart</label>
+          <select id="txPartSelect" class="select-control" formControlName="sparePartId">
+            <option [ngValue]="0" disabled>Select SparePart</option>
+            @for (part of parts(); track part.id) {
+              <option [ngValue]="part.id">
+                {{ part.partNumber }} — {{ part.name }} (Stock: {{ part.stockQuantity }}, Min: {{ part.minimumStockLevel }}, Shelf: {{ part.shelfCode }})
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="txQtyInput">Quantity (Must be &gt; 0)</label>
+          <input id="txQtyInput" type="number" class="input-control" formControlName="quantity" min="1" />
+        </div>
+
+        @if (selectedPart(); as part) {
+          <div
+            class="balance-preview"
+            [class.preview-danger]="willCauseNegativeStock()"
+            [class.preview-warning]="willDropBelowMin()">
+            <div class="preview-title">Live Projected Stock Balance Preview</div>
+            <div class="preview-values">
+              <span>Current: <strong>{{ part.stockQuantity }}</strong></span>
+              <span>&rarr;</span>
+              <span>
+                Projected: <strong>{{ projectedStock() }}</strong>
+                <small>(Min threshold: {{ part.minimumStockLevel }})</small>
+              </span>
+            </div>
+            @if (willCauseNegativeStock()) {
+              <div class="preview-note">
+                Warning: OUTBOUND exceeds available stock — backend will reject with HTTP 422.
+              </div>
+            } @else if (willDropBelowMin()) {
+              <div class="preview-note">
+                Notice: Projected stock is &le; minimumStockLevel — this part will appear on the Low-Stock Watchlist (US-06).
+              </div>
+            }
+          </div>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="parts().length === 0">
+            Commit Immutable Transaction
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
