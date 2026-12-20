@@ -1,0 +1,101 @@
+<!--
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #2
+  Author: Görkem Bozkaya - 251805044
+  File: low-stock-alerts.component.html - Severity-sorted Low-Stock Watchlist KPI cards & table (US-06)
+-->
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Low-Stock Alert &amp; Reorder Watchlist (US-06)</h1>
+      <p class="subtitle">
+        Real-time SparePart items where stockQuantity &le; minimumStockLevel, sorted by shortage severity. Alerts clear automatically after INBOUND replenishment.
+      </p>
+    </div>
+
+    <button type="button" class="btn btn-secondary" (click)="refreshWatchlist()">
+      Refresh Watchlist
+    </button>
+  </div>
+
+  @if (errorBanner(); as err) {
+    <div class="error-banner" role="alert">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="errorBanner.set(null)">Dismiss</button>
+    </div>
+  }
+
+  <div class="kpi-row">
+    <div class="card kpi-card">
+      <span class="kpi-label">Active Watchlist Alerts</span>
+      <strong class="kpi-value">{{ alerts().length }}</strong>
+    </div>
+    <div class="card kpi-card kpi-danger">
+      <span class="kpi-label">Out of Stock (0 Units)</span>
+      <strong class="kpi-value">{{ outOfStockCount() }}</strong>
+    </div>
+    <div class="card kpi-card kpi-warning">
+      <span class="kpi-label">Critical Shortage (&le; 50% Min)</span>
+      <strong class="kpi-value">{{ criticalCount() }}</strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Part Number</th>
+          <th>Part Name &amp; Brand</th>
+          <th>Category</th>
+          <th>Shelf (Aisle)</th>
+          <th>Stock Qty</th>
+          <th>Min Level</th>
+          <th>Shortage</th>
+          <th>Unit Price</th>
+          @if (authService.canRecordStockTransaction()) {
+            <th>Action</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of alerts(); track item.sparePartId) {
+          <tr>
+            <td>
+              <span
+                class="badge"
+                [class.sev-out]="item.severity === 'OUT_OF_STOCK'"
+                [class.sev-critical]="item.severity === 'CRITICAL'"
+                [class.sev-low]="item.severity === 'LOW_STOCK'">
+                {{ severityLabel(item.severity) }}
+              </span>
+            </td>
+            <td><code>{{ item.partNumber }}</code></td>
+            <td><strong>{{ item.name }}</strong> <span class="muted-brand">({{ item.brand }})</span></td>
+            <td>{{ item.categoryName }}</td>
+            <td><code>{{ item.shelfCode }}</code> <span class="muted-brand">({{ item.aisleNumber }})</span></td>
+            <td class="qty-col"><strong>{{ item.stockQuantity }}</strong></td>
+            <td>{{ item.minimumStockLevel }}</td>
+            <td><strong class="shortage-num">−{{ item.shortageAmount }}</strong></td>
+            <td>{{ item.unitPrice | currency:'USD':'symbol':'1.2-2' }}</td>
+            @if (authService.canRecordStockTransaction()) {
+              <td>
+                <a
+                  class="btn btn-primary btn-sm"
+                  [routerLink]="['/stock-transactions']"
+                  [queryParams]="{ replenishPartId: item.sparePartId }">
+                  Replenish
+                </a>
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="authService.canRecordStockTransaction() ? 10 : 9" class="empty-state healthy-state">
+              All SparePart stock levels are healthy (stockQuantity &gt; minimumStockLevel). Zero active alerts.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
