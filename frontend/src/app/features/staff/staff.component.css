@@ -1,0 +1,25 @@
+/*
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Author: Görkem Bozkaya - 251805044
+ * File: staff.component.css - Profile summary grid styles for WarehouseStaff management page
+ */
+.profile-card h2,
+.card h2 {
+  margin-top: 0;
+  margin-bottom: 14px;
+  font-size: 1.08rem;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.meta-label {
+  display: block;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}

@@ -1,0 +1,60 @@
+<!--
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+  Author: Görkem Bozkaya - 251805044
+  File: login.component.html - Login card template with HTTP 401 error banner and seed manager hint
+-->
+<div class="login-wrapper">
+  <div class="login-card card">
+    <div class="login-heading">
+      <span class="badge">CSE305 — Sprint #1 (PSI #1)</span>
+      <h1>Car Spare Parts Inventory Control System</h1>
+      <p class="subtitle">Sign in with your assigned WarehouseStaff employeeNumber and password.</p>
+    </div>
+
+    @if (errorMessage(); as errorText) {
+      <div class="error-banner" role="alert">
+        <span>{{ errorText }}</span>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="errorMessage.set(null)">Dismiss</button>
+      </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-field">
+        <label for="employeeNumber">Employee Number</label>
+        <input
+          id="employeeNumber"
+          type="text"
+          class="input-control"
+          formControlName="employeeNumber"
+          placeholder="e.g. EMP-001"
+          autocomplete="username" />
+        @if (loginForm.controls.employeeNumber.touched && loginForm.controls.employeeNumber.invalid) {
+          <div class="field-error">employeeNumber is required.</div>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          class="input-control"
+          formControlName="password"
+          placeholder="Enter password"
+          autocomplete="current-password" />
+        @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
+          <div class="field-error">password is required.</div>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary login-submit" [disabled]="submitting()">
+        {{ submitting() ? 'Authenticating...' : 'Sign In' }}
+      </button>
+    </form>
+
+    <div class="seed-hint">
+      <strong>Default Seeded Warehouse Manager:</strong>
+      <code>EMP-001</code> / <code>Manager&#64;123</code>
+    </div>
+  </div>
+</div>

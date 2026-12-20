@@ -1,0 +1,29 @@
+# Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+# Author: Görkem Bozkaya - 251805044
+# File: docker-compose.yml - Containerized PostgreSQL 15 database service for Sprint #1 (PSI #1)
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: spareparts_postgres
+    restart: unless-stopped
+    environment:
+      # Database credentials aligned with backend/src/main/resources/application.yml
+      POSTGRES_DB: spareparts_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      # Expose standard PostgreSQL port to host for Spring Boot backend connectivity
+      - "5432:5432"
+    volumes:
+      # Persist relational warehouse inventory data across container restarts
+      - spareparts_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Verify PostgreSQL readiness before accepting client connections
+      test: ["CMD-SHELL", "pg_isready -U postgres -d spareparts_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  spareparts_pgdata:

@@ -1,0 +1,9 @@
+/*
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Author: Görkem Bozkaya - 251805044
+ * File: categories.component.css - Column spacing styles for Category table
+ */
+.desc-col {
+  color: var(--text-muted);
+  max-width: 540px;
+}

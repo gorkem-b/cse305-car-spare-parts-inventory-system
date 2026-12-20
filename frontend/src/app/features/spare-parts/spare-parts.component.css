@@ -1,0 +1,22 @@
+/*
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Author: Görkem Bozkaya - 251805044
+ * File: spare-parts.component.css - Catalog search toolbar and registration modal width styles
+ */
+.search-box {
+  flex: 1 1 320px;
+}
+
+.category-filter {
+  width: auto;
+  min-width: 220px;
+}
+
+.part-modal {
+  max-width: 640px;
+}
+
+.muted-aisle {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}

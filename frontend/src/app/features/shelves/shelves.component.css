@@ -1,0 +1,13 @@
+/*
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Author: Görkem Bozkaya - 251805044
+ * File: shelves.component.css - Filter bar layout styles for Shelf view
+ */
+.aisle-filter-box {
+  flex: 1 1 280px;
+}
+
+.aisle-select {
+  width: auto;
+  min-width: 210px;
+}

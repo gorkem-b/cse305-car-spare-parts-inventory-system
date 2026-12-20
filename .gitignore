@@ -1,0 +1,31 @@
+# Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+# Author: Görkem Bozkaya - 251805044
+# File: .gitignore - Git ignore rules for Spring Boot Maven backend and Angular frontend monorepo
+
+# Maven & Java build outputs
+backend/target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Node & Angular build outputs
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+
+# IDE & OS metadata
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Assignment reports, submission archives & local capture assets
+*.pdf
+*.zip
+Trello*.png
+Trello.txt
+docs/

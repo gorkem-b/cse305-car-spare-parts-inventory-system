@@ -1,0 +1,155 @@
+<!--
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+  Author: Görkem Bozkaya - 251805044
+  File: shelves.component.html - Physical Shelf table, aisleNumber filter toolbar, and CRUD modal (US-03)
+-->
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Physical Shelves &amp; Aisle Locations (US-03)</h1>
+      <p class="subtitle">
+        Configure warehouse storage shelves using shelfCode, aisleNumber, and positive integer capacity.
+      </p>
+    </div>
+
+    @if (authService.canMutateShelf()) {
+      <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+        + Configure Shelf
+      </button>
+    }
+  </div>
+
+  @if (errorBanner(); as err) {
+    <div class="error-banner" role="alert">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="errorBanner.set(null)">Dismiss</button>
+    </div>
+  }
+
+  @if (successBanner(); as msg) {
+    <div class="success-banner">{{ msg }}</div>
+  }
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="aisle-filter-box">
+        <input
+          type="text"
+          class="input-control"
+          placeholder="Filter by aisleNumber (e.g. Aisle-01)..."
+          [ngModel]="aisleFilter()"
+          (ngModelChange)="applyAisleFilter($event)" />
+      </div>
+
+      <select
+        class="select-control aisle-select"
+        [ngModel]="aisleFilter()"
+        (ngModelChange)="applyAisleFilter($event)">
+        <option value="">All Warehouse Aisles</option>
+        @for (aisle of knownAisles(); track aisle) {
+          <option [value]="aisle">{{ aisle }}</option>
+        }
+      </select>
+
+      @if (aisleFilter()) {
+        <button type="button" class="btn btn-secondary" (click)="clearFilter()">Reset Filter</button>
+      }
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Shelf Code</th>
+          <th>Aisle Number</th>
+          <th>Maximum Capacity (Units)</th>
+          @if (authService.canMutateShelf()) {
+            <th>Actions</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (shelf of shelves(); track shelf.id) {
+          <tr>
+            <td><code>{{ shelf.shelfCode }}</code></td>
+            <td><span class="badge">{{ shelf.aisleNumber }}</span></td>
+            <td><strong>{{ shelf.capacity }}</strong> units</td>
+            @if (authService.canMutateShelf()) {
+              <td class="actions-cell">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="openEditModal(shelf)">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" (click)="removeShelf(shelf)">Delete</button>
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="authService.canMutateShelf() ? 4 : 3" class="empty-state">
+              No physical Shelf records match the current aisleNumber filter.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (modalOpen() && authService.canMutateShelf()) {
+  <div class="modal-backdrop">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>{{ editingShelfId() === null ? 'Configure New Shelf' : 'Update Shelf' }}</h2>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModal()">Close</button>
+      </div>
+
+      @if (errorBanner(); as modalErr) {
+        <div class="error-banner" role="alert">
+          <span>{{ modalErr }}</span>
+        </div>
+      }
+
+      <form [formGroup]="shelfForm" (ngSubmit)="saveShelf()">
+        <div class="form-field">
+          <label for="shelfCodeInput">Shelf Code</label>
+          <input
+            id="shelfCodeInput"
+            type="text"
+            class="input-control"
+            formControlName="shelfCode"
+            placeholder="e.g. A1-S01" />
+          @if (shelfForm.controls.shelfCode.touched && shelfForm.controls.shelfCode.invalid) {
+            <div class="field-error">Unique shelfCode is required.</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="aisleNumberInput">Aisle Number</label>
+          <input
+            id="aisleNumberInput"
+            type="text"
+            class="input-control"
+            formControlName="aisleNumber"
+            placeholder="e.g. Aisle-01" />
+          @if (shelfForm.controls.aisleNumber.touched && shelfForm.controls.aisleNumber.invalid) {
+            <div class="field-error">aisleNumber is required.</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="capacityInput">Capacity (Positive Integer &gt; 0)</label>
+          <input
+            id="capacityInput"
+            type="number"
+            class="input-control"
+            formControlName="capacity" />
+          @if (shelfForm.controls.capacity.touched && shelfForm.controls.capacity.invalid) {
+            <div class="field-error">Capacity must be greater than 0 (HTTP 400 enforced).</div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Shelf</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

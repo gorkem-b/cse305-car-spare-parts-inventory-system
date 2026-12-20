@@ -1,0 +1,27 @@
+# Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+# Author: Görkem Bozkaya - 251805044
+# File: application-test.yml - Isolated H2 PostgreSQL-mode test profile configuration for JUnit 5 & MockMvc
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:spareparts_test_db;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  flyway:
+    enabled: false
+
+app:
+  jwt:
+    secret: test-only-cse305-sprint1-hmac-sha256-secret-key-gorkem-bozkaya-251805044
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:4200
+  seed:
+    manager-employee-number: EMP-001
+    manager-full-name: System Warehouse Manager
+    manager-password: Manager@123

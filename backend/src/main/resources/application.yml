@@ -1,0 +1,46 @@
+# Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+# Author: Görkem Bozkaya - 251805044
+# File: application.yml - Primary Spring Boot configuration for PostgreSQL 15, Flyway, JWT, and OpenAPI
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: car-spare-parts-inventory-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/spareparts_db}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+# Application-specific JWT authentication & seed manager settings
+app:
+  jwt:
+    secret: ${JWT_SECRET:cse305-sprint1-car-spare-parts-inventory-hmac-sha256-secret-key-251805044}
+    expiration-ms: 86400000
+  cors:
+    allowed-origins: http://localhost:4200
+  seed:
+    manager-employee-number: EMP-001
+    manager-full-name: System Warehouse Manager
+    manager-password: Manager@123
+
+# Springdoc OpenAPI / Swagger UI endpoints (/swagger-ui.html)
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
