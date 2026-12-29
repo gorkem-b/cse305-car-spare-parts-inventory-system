@@ -1,0 +1,265 @@
+<!--
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
+  Author: Görkem Bozkaya - 251805044
+  File: suppliers.component.html - Supplier directory CRUD, inline contact validation, and M:N sourcing UI (US-10, US-11)
+-->
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Supplier Directory &amp; Multi-Vendor Sourcing (US-10, US-11)</h1>
+      <p class="subtitle">
+        Centralize vendor contact details (companyName, phoneNumber, email, address) and associate SpareParts with approved Suppliers for low-stock reordering.
+      </p>
+    </div>
+
+    @if (authService.canMutateSupplierAndSourcing()) {
+      <button
+        id="openSupplierModalBtn"
+        type="button"
+        class="btn btn-primary"
+        (click)="openCreateModal()">
+        + Add Supplier
+      </button>
+    }
+  </div>
+
+  @if (errorBanner(); as err) {
+    <div id="supplierErrorBanner" class="error-banner" role="alert">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="errorBanner.set(null)">Dismiss</button>
+    </div>
+  }
+
+  @if (successBanner(); as msg) {
+    <div id="supplierSuccessBanner" class="success-banner">{{ msg }}</div>
+  }
+
+  <div class="split-grid">
+    <!-- Left Card: US-10 Vendor Directory -->
+    <div class="card">
+      <h2 class="panel-title">Approved Vendor Directory (US-10)</h2>
+      <div class="toolbar">
+        <input
+          id="supplierSearchInput"
+          type="text"
+          class="input-control"
+          placeholder="Search companyName, email, phone, or address..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)" />
+        @if (searchQuery()) {
+          <button type="button" class="btn btn-secondary" (click)="clearSearch()">Reset</button>
+        }
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Company Name</th>
+            <th>Contact (Phone &amp; Email)</th>
+            <th>Address</th>
+            <th>Parts</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sup of suppliers(); track sup.id) {
+            <tr [class.active-row]="selectedSupplierId() === sup.id">
+              <td><strong>{{ sup.companyName }}</strong></td>
+              <td>
+                <div><code>{{ sup.phoneNumber }}</code></div>
+                <div class="muted-sub">{{ sup.email }}</div>
+              </td>
+              <td>{{ sup.address }}</td>
+              <td><span class="badge">{{ sup.suppliedPartCount }}</span></td>
+              <td class="actions-cell">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="selectSupplier(sup.id)">
+                  Sourcing
+                </button>
+                @if (authService.canMutateSupplierAndSourcing()) {
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="openEditModal(sup)">Edit</button>
+                  <button type="button" class="btn btn-danger btn-sm" (click)="removeSupplier(sup)">Delete</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty-state">
+                No Supplier records match the current directory search filter.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Right Card: US-11 Multi-Supplier Part Association -->
+    <div class="card">
+      <h2 class="panel-title">Multi-Supplier Part Association (US-11)</h2>
+
+      <div class="locator-bar">
+        <label for="sourcingSupplierSelect">Active Supplier Vendor</label>
+        <select
+          id="sourcingSupplierSelect"
+          class="select-control"
+          [ngModel]="selectedSupplierId()"
+          (ngModelChange)="selectSupplier($event)">
+          <option [ngValue]="null">-- Select Supplier to View / Associate Parts --</option>
+          @for (sup of suppliers(); track sup.id) {
+            <option [ngValue]="sup.id">{{ sup.companyName }} ({{ sup.email }})</option>
+          }
+        </select>
+      </div>
+
+      @if (authService.canMutateSupplierAndSourcing() && selectedSupplierId() !== null) {
+        <div class="link-toolbar">
+          <select
+            id="sourcingPartSelect"
+            class="select-control"
+            [ngModel]="selectedPartToLink()"
+            (ngModelChange)="selectedPartToLink.set(+$event)">
+            @for (part of allSpareParts(); track part.id) {
+              <option [ngValue]="part.id">
+                {{ part.partNumber }} — {{ part.name }} (Stock: {{ part.stockQuantity }})
+              </option>
+            }
+          </select>
+          <button
+            id="linkSupplierBtn"
+            type="button"
+            class="btn btn-primary"
+            [disabled]="allSpareParts().length === 0"
+            (click)="linkPartToSelectedSupplier()">
+            + Associate Part
+          </button>
+        </div>
+      }
+
+      <table id="suppliedPartsTable" class="data-table">
+        <thead>
+          <tr>
+            <th>Part Number</th>
+            <th>Part Name</th>
+            <th>Shelf</th>
+            <th>Stock / Min</th>
+            <th>Unit Price</th>
+            @if (authService.canMutateSupplierAndSourcing()) {
+              <th>Sourcing</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (part of suppliedParts(); track part.id) {
+            <tr>
+              <td><code>{{ part.partNumber }}</code></td>
+              <td><strong>{{ part.name }}</strong></td>
+              <td><code>{{ part.shelfCode }}</code></td>
+              <td>{{ part.stockQuantity }} / {{ part.minimumStockLevel }}</td>
+              <td>{{ part.unitPrice | currency:'USD':'symbol':'1.2-2' }}</td>
+              @if (authService.canMutateSupplierAndSourcing()) {
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-sm"
+                    (click)="unlinkPartFromSelectedSupplier(part)">
+                    Unlink
+                  </button>
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="authService.canMutateSupplierAndSourcing() ? 6 : 5" class="empty-state">
+                {{ selectedSupplierId() === null
+                  ? 'Select a Supplier above to inspect associated SpareParts.'
+                  : 'No SpareParts associated with ' + selectedSupplierName() + ' yet.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (modalOpen() && authService.canMutateSupplierAndSourcing()) {
+  <div class="modal-backdrop">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>{{ editingSupplierId() === null ? 'Add Supplier Vendor' : 'Update Supplier Vendor' }}</h2>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModal()">Close</button>
+      </div>
+
+      @if (errorBanner(); as modalErr) {
+        <div class="error-banner" role="alert">
+          <span>{{ modalErr }}</span>
+        </div>
+      }
+
+      <form [formGroup]="supplierForm" (ngSubmit)="saveSupplier()">
+        <div class="form-field">
+          <label for="supplierCompanyInput">Company Name</label>
+          <input
+            id="supplierCompanyInput"
+            type="text"
+            class="input-control"
+            formControlName="companyName"
+            placeholder="e.g. Bosch Automotive Parts GmbH" />
+          @if (supplierForm.controls.companyName.touched && supplierForm.controls.companyName.invalid) {
+            <div id="companyFieldError" class="field-error">Supplier companyName is required.</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="supplierPhoneInput">Phone Number</label>
+          <input
+            id="supplierPhoneInput"
+            type="text"
+            class="input-control"
+            formControlName="phoneNumber"
+            placeholder="e.g. +90 212 555 0199" />
+          @if (supplierForm.controls.phoneNumber.touched && supplierForm.controls.phoneNumber.invalid) {
+            <div id="phoneFieldError" class="field-error">
+              Valid phoneNumber (7–20 digits, optional + / spaces / hyphens) is required.
+            </div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="supplierEmailInput">Email Address (RFC Format)</label>
+          <input
+            id="supplierEmailInput"
+            type="email"
+            class="input-control"
+            formControlName="email"
+            placeholder="e.g. orders@bosch-auto.com" />
+          @if (supplierForm.controls.email.touched && supplierForm.controls.email.invalid) {
+            <div id="emailFieldError" class="field-error">
+              Valid RFC-formatted email address (e.g. vendor&#64;domain.com) is required.
+            </div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="supplierAddressInput">Business Address</label>
+          <input
+            id="supplierAddressInput"
+            type="text"
+            class="input-control"
+            formControlName="address"
+            placeholder="e.g. Organize Sanayi Bolgesi Cad. No:14, Izmir" />
+          @if (supplierForm.controls.address.touched && supplierForm.controls.address.invalid) {
+            <div id="addressFieldError" class="field-error">Supplier physical address is required.</div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+          <button id="saveSupplierBtn" type="submit" class="btn btn-primary">Save Supplier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
