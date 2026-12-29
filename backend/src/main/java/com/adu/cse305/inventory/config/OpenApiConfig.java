@@ -26,13 +26,16 @@ public class OpenApiConfig {
     public OpenAPI inventoryOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Car Spare Parts Inventory Control System API — Sprint #2 (PSI #2 MVP)")
-                        .version("2.0.0-SPRINT2")
-                        .description("RESTful API for CSE305 Software Engineering Sprint #1 + Sprint #2 (MVP) covering "
+                        .title("Car Spare Parts Inventory Control System API — Release v1.0 (PSI #3)")
+                        .version("1.0.0")
+                        .description("RESTful API for CSE305 Software Engineering Full Release v1.0 (Sprints #1–#3) covering "
                                 + "US-01 (WarehouseStaff Auth & RBAC), US-02 (Category CRUD), "
-                                + "US-03 (Shelf Configuration & Aisle Filter), US-04 (SparePart Master Catalog), "
-                                + "US-05 (Atomic INBOUND/OUTBOUND StockTransactions), US-06 (Low-Stock Alerts Watchlist), "
-                                + "and US-07 (Chronological Audit Log & CSV Export).")
+                                + "US-03 & US-12 (Shelf Configuration, Occupancy % & Part Relocation), "
+                                + "US-04 (SparePart Master Catalog), US-05 (Atomic INBOUND/OUTBOUND StockTransactions), "
+                                + "US-06 & US-11 (Low-Stock Alerts Watchlist with Linked Supplier Contacts), "
+                                + "US-07 (Chronological Audit Log & CSV Export), "
+                                + "US-08 & US-09 (VehicleModel Catalog & M:N Fitment Matrix), and "
+                                + "US-10 (Supplier Vendor Directory).")
                         .contact(new Contact()
                                 .name("Görkem Bozkaya (251805044)")))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))

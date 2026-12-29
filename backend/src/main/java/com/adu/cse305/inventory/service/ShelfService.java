@@ -1,7 +1,7 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: ShelfService.java - Business logic for Shelf configuration, aisle filtering, and HTTP 400 validation (US-03)
+ * File: ShelfService.java - Shelf CRUD, aisle filtering, HTTP 400 guards, and US-12 occupancy utilization metrics
  */
 package com.adu.cse305.inventory.service;
 
@@ -17,11 +17,14 @@ import com.adu.cse305.inventory.repository.SparePartRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Configures physical warehouse Shelf locations, filters by aisleNumber, and rejects
- * capacity <= 0 or duplicate shelfCode submissions with HTTP 400 Bad Request (US-03 BDD #2).
+ * Configures physical warehouse Shelf locations, filters by aisleNumber, rejects
+ * capacity <= 0 or duplicate shelfCode submissions with HTTP 400 (US-03), and computes
+ * live occupancy percentage (SUM(stockQuantity) / capacity * 100) for US-12.
  */
 @Service
 public class ShelfService {
@@ -39,14 +42,31 @@ public class ShelfService {
         List<Shelf> shelves = (aisleNumber != null && !aisleNumber.isBlank())
                 ? shelfRepository.findByAisleNumberIgnoreCaseOrderByShelfCodeAsc(aisleNumber.trim())
                 : shelfRepository.findAllByOrderByAisleNumberAscShelfCodeAsc();
-        return shelves.stream().map(ShelfResponse::fromEntity).toList();
+
+        Map<Long, long[]> statsByShelfId = new HashMap<>();
+        for (Object[] row : sparePartRepository.summarizeOccupancyByShelf()) {
+            if (row != null && row.length >= 3 && row[0] instanceof Number shelfIdNum) {
+                long occupied = row[1] instanceof Number n1 ? n1.longValue() : 0L;
+                long partCount = row[2] instanceof Number n2 ? n2.longValue() : 0L;
+                statsByShelfId.put(shelfIdNum.longValue(), new long[]{occupied, partCount});
+            }
+        }
+
+        return shelves.stream()
+                .map(shelf -> {
+                    long[] stats = statsByShelfId.getOrDefault(shelf.getId(), new long[]{0L, 0L});
+                    return ShelfResponse.fromEntity(shelf, stats[0], stats[1]);
+                })
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public ShelfResponse getShelfById(Long id) {
         Shelf shelf = shelfRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Shelf not found with id: " + id));
-        return ShelfResponse.fromEntity(shelf);
+        long occupied = sparePartRepository.sumStockQuantityByShelfId(id);
+        long partCount = sparePartRepository.countByShelfId(id);
+        return ShelfResponse.fromEntity(shelf, occupied, partCount);
     }
 
     @Transactional
@@ -61,7 +81,7 @@ public class ShelfService {
         }
 
         Shelf created = new Shelf(trimmedCode, request.aisleNumber().trim(), request.capacity());
-        return ShelfResponse.fromEntity(shelfRepository.save(created));
+        return ShelfResponse.fromEntity(shelfRepository.save(created), 0L, 0L);
     }
 
     @Transactional
@@ -88,7 +108,8 @@ public class ShelfService {
         existing.setShelfCode(trimmedCode);
         existing.setAisleNumber(request.aisleNumber().trim());
         existing.setCapacity(request.capacity());
-        return ShelfResponse.fromEntity(shelfRepository.save(existing));
+        long partCount = sparePartRepository.countByShelfId(id);
+        return ShelfResponse.fromEntity(shelfRepository.save(existing), currentlyStoredUnits, partCount);
     }
 
     @Transactional

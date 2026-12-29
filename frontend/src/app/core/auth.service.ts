@@ -1,7 +1,7 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: auth.service.ts - Manages JWT session state and 4-role RBAC UI permissions (US-01)
+ * File: auth.service.ts - Manages JWT session state and full 4-role x 7-entity RBAC permissions (US-01..US-12)
  */
 import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -21,7 +21,7 @@ export class AuthService {
   readonly isLoggedIn = computed(() => this.sessionSignal() !== null);
   readonly currentRole = computed<Role | null>(() => this.sessionSignal()?.role ?? null);
 
-  /** RBAC Matrix helpers strictly aligned with Assignment #2 Section 4: */
+  /** RBAC Matrix helpers strictly aligned with Assignment #2 Section 4 (Page 6): */
   readonly isWarehouseManager = computed(() => this.currentRole() === 'WAREHOUSE_MANAGER');
 
   readonly canMutateCategory = computed(() => {
@@ -41,7 +41,7 @@ export class AuthService {
 
   readonly canDeleteSparePart = computed(() => this.currentRole() === 'WAREHOUSE_MANAGER');
 
-  /** Sprint #2 RBAC Matrix helpers strictly aligned with Assignment #2 Page 6: */
+  /** Sprint #2 RBAC Matrix helpers: */
   readonly canRecordStockTransaction = computed(() => {
     const r = this.currentRole();
     return r === 'WAREHOUSE_MANAGER' || r === 'WAREHOUSE_CLERK';
@@ -55,6 +55,13 @@ export class AuthService {
     const r = this.currentRole();
     return r === 'WAREHOUSE_MANAGER' || r === 'PROCUREMENT_OFFICER';
   });
+
+  /** Sprint #3 RBAC Matrix helpers (US-08..US-12): */
+  readonly canMutateVehicleAndFitment = computed(() => this.currentRole() === 'PARTS_SPECIALIST');
+
+  readonly canMutateSupplierAndSourcing = computed(() => this.currentRole() === 'PROCUREMENT_OFFICER');
+
+  readonly canRelocateSparePart = computed(() => this.currentRole() === 'WAREHOUSE_MANAGER');
 
   constructor(
     private readonly http: HttpClient,
