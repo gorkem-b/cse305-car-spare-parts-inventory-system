@@ -1,7 +1,7 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #2
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: low-stock-alerts.component.css - KPI summary cards and shortage severity pill styles
+ * File: low-stock-alerts.component.css - KPI summary cards, severity pills, and US-11 supplier contact chips
  */
 .kpi-row {
   display: grid;
@@ -65,4 +65,39 @@
 .healthy-state {
   color: var(--success);
   font-weight: 600;
+}
+
+.suppliers-cell {
+  min-width: 225px;
+}
+
+.supplier-chip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.supplier-chip {
+  display: flex;
+  flex-direction: column;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.supplier-chip strong {
+  color: #0c4a6e;
+}
+
+.supplier-chip span {
+  color: #334155;
+}
+
+.no-supplier-pill {
+  font-size: 0.78rem;
+  color: #64748b;
+  font-style: italic;
 }
