@@ -1,14 +1,14 @@
 <!--
-  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #2
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
   Author: Görkem Bozkaya - 251805044
-  File: low-stock-alerts.component.html - Severity-sorted Low-Stock Watchlist KPI cards & table (US-06)
+  File: low-stock-alerts.component.html - Low-Stock Watchlist enriched with linked Supplier contacts (US-06, US-11)
 -->
 <div class="page-container">
   <div class="page-header">
     <div>
-      <h1>Low-Stock Alert &amp; Reorder Watchlist (US-06)</h1>
+      <h1>Low-Stock Alert &amp; Reorder Watchlist (US-06, US-11)</h1>
       <p class="subtitle">
-        Real-time SparePart items where stockQuantity &le; minimumStockLevel, sorted by shortage severity. Alerts clear automatically after INBOUND replenishment.
+        Real-time SparePart items where stockQuantity &le; minimumStockLevel, sorted by shortage severity with linked Supplier phone and email contacts for immediate reordering.
       </p>
     </div>
 
@@ -46,12 +46,10 @@
           <th>Severity</th>
           <th>Part Number</th>
           <th>Part Name &amp; Brand</th>
-          <th>Category</th>
           <th>Shelf (Aisle)</th>
-          <th>Stock Qty</th>
-          <th>Min Level</th>
+          <th>Stock / Min</th>
           <th>Shortage</th>
-          <th>Unit Price</th>
+          <th>Approved Suppliers (US-11 Contact)</th>
           @if (authService.canRecordStockTransaction()) {
             <th>Action</th>
           }
@@ -70,13 +68,27 @@
               </span>
             </td>
             <td><code>{{ item.partNumber }}</code></td>
-            <td><strong>{{ item.name }}</strong> <span class="muted-brand">({{ item.brand }})</span></td>
-            <td>{{ item.categoryName }}</td>
+            <td>
+              <strong>{{ item.name }}</strong>
+              <span class="muted-brand">({{ item.brand }} · {{ item.unitPrice | currency:'USD':'symbol':'1.2-2' }})</span>
+            </td>
             <td><code>{{ item.shelfCode }}</code> <span class="muted-brand">({{ item.aisleNumber }})</span></td>
-            <td class="qty-col"><strong>{{ item.stockQuantity }}</strong></td>
-            <td>{{ item.minimumStockLevel }}</td>
-            <td><strong class="shortage-num">−{{ item.shortageAmount }}</strong></td>
-            <td>{{ item.unitPrice | currency:'USD':'symbol':'1.2-2' }}</td>
+            <td class="qty-col"><strong>{{ item.stockQuantity }}</strong> / {{ item.minimumStockLevel }}</td>
+            <td><strong class="shortage-num">&minus;{{ item.shortageAmount }}</strong></td>
+            <td class="suppliers-cell">
+              @if (item.linkedSuppliers && item.linkedSuppliers.length > 0) {
+                <div class="supplier-chip-list">
+                  @for (sup of item.linkedSuppliers; track sup.id) {
+                    <div class="supplier-chip">
+                      <strong>{{ sup.companyName }}</strong>
+                      <span>{{ sup.phoneNumber }} · {{ sup.email }}</span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <span class="no-supplier-pill">No supplier linked</span>
+              }
+            </td>
             @if (authService.canRecordStockTransaction()) {
               <td>
                 <a
@@ -90,7 +102,7 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="authService.canRecordStockTransaction() ? 10 : 9" class="empty-state healthy-state">
+            <td [attr.colspan]="authService.canRecordStockTransaction() ? 8 : 7" class="empty-state healthy-state">
               All SparePart stock levels are healthy (stockQuantity &gt; minimumStockLevel). Zero active alerts.
             </td>
           </tr>

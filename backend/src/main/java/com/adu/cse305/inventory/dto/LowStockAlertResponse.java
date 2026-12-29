@@ -1,19 +1,22 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #2
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: LowStockAlertResponse.java - Response DTO for real-time Low-Stock Watchlist entries (US-06 / TSK-203)
+ * File: LowStockAlertResponse.java - Low-Stock Watchlist DTO enriched with linked Supplier contacts (US-06, US-11)
  */
 package com.adu.cse305.inventory.dto;
 
 import com.adu.cse305.inventory.entity.SparePart;
+import com.adu.cse305.inventory.entity.Supplier;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
 
 /**
- * Represents a SparePart currently at or below minimumStockLevel along with shortage severity.
+ * Represents a SparePart at or below minimumStockLevel with shortage severity and linked vendor contacts.
  */
-@Schema(description = "Low-stock alert item sorted by shortage severity")
+@Schema(description = "Low-stock alert item sorted by shortage severity with linked Supplier contacts")
 public record LowStockAlertResponse(
         Long sparePartId,
         String partNumber,
@@ -26,7 +29,8 @@ public record LowStockAlertResponse(
         Integer stockQuantity,
         Integer minimumStockLevel,
         Integer shortageAmount,
-        String severity
+        String severity,
+        List<SupplierContactSummary> linkedSuppliers
 ) {
     public static LowStockAlertResponse fromEntity(SparePart part) {
         int shortage = Math.max(0, part.getMinimumStockLevel() - part.getStockQuantity());
@@ -38,6 +42,15 @@ public record LowStockAlertResponse(
         } else {
             severity = "LOW_STOCK";
         }
+        List<SupplierContactSummary> suppliers = part.getSuppliers() == null
+                ? List.of()
+                : part.getSuppliers().stream()
+                .sorted(Comparator.comparing(
+                        s -> s.getCompanyName() == null ? "" : s.getCompanyName(),
+                        String.CASE_INSENSITIVE_ORDER))
+                .map(SupplierContactSummary::fromEntity)
+                .toList();
+
         return new LowStockAlertResponse(
                 part.getId(),
                 part.getPartNumber(),
@@ -50,7 +63,8 @@ public record LowStockAlertResponse(
                 part.getStockQuantity(),
                 part.getMinimumStockLevel(),
                 shortage,
-                severity
+                severity,
+                suppliers
         );
     }
 }

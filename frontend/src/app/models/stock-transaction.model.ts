@@ -1,9 +1,10 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #2
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: stock-transaction.model.ts - TypeScript interfaces for StockTransaction and LowStockAlert (US-05..US-07)
+ * File: stock-transaction.model.ts - TypeScript interfaces for StockTransaction and Supplier-enriched LowStockAlert
  */
 import { Role } from './staff.model';
+import { SupplierContactSummary } from './supplier.model';
 
 export type TransactionType = 'INBOUND' | 'OUTBOUND';
 
@@ -54,4 +55,5 @@ export interface LowStockAlert {
   minimumStockLevel: number;
   shortageAmount: number;
   severity: AlertSeverity;
+  linkedSuppliers: SupplierContactSummary[];
 }
