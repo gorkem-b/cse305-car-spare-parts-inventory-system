@@ -1,7 +1,7 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: SparePart.java - JPA entity mapping the SparePart master catalog concept (US-04 / TSK-107a)
+ * File: SparePart.java - JPA entity mapping SparePart with Category, Shelf, VehicleModel (M:N), and Supplier (M:N)
  */
 package com.adu.cse305.inventory.entity;
 
@@ -12,14 +12,21 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Physical automotive replacement component stored and tracked in the warehouse.
- * Enforces mandatory 1:1..* associations to Category (Includes) and Shelf (Stores) from Assignment #1.
+ * Enforces mandatory 1:1..* associations to Category (Includes) and Shelf (Stores),
+ * plus M:N associations to VehicleModel (Is-compatible-with) and Supplier (Supplies).
  */
 @Entity
 @Table(name = "spare_part")
@@ -57,6 +64,24 @@ public class SparePart {
     @JoinColumn(name = "shelf_id", nullable = false)
     private Shelf shelf;
 
+    /** M:N association (US-09): SparePart (1..*) -- Is-compatible-with -- (1..*) VehicleModel. */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "spare_part_vehicle_model",
+            joinColumns = @JoinColumn(name = "spare_part_id"),
+            inverseJoinColumns = @JoinColumn(name = "vehicle_model_id")
+    )
+    private Set<VehicleModel> compatibleVehicles = new LinkedHashSet<>();
+
+    /** M:N association (US-11): Supplier (1..*) -- Supplies -- (1..*) SparePart. */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "supplier_spare_part",
+            joinColumns = @JoinColumn(name = "spare_part_id"),
+            inverseJoinColumns = @JoinColumn(name = "supplier_id")
+    )
+    private Set<Supplier> suppliers = new LinkedHashSet<>();
+
     /** Default JPA constructor. */
     public SparePart() {
     }
@@ -78,6 +103,38 @@ public class SparePart {
         this.minimumStockLevel = minimumStockLevel;
         this.category = category;
         this.shelf = shelf;
+    }
+
+    public boolean addCompatibleVehicle(VehicleModel vehicle) {
+        boolean added = this.compatibleVehicles.add(vehicle);
+        if (added) {
+            vehicle.getCompatibleParts().add(this);
+        }
+        return added;
+    }
+
+    public boolean removeCompatibleVehicle(VehicleModel vehicle) {
+        boolean removed = this.compatibleVehicles.remove(vehicle);
+        if (removed) {
+            vehicle.getCompatibleParts().remove(this);
+        }
+        return removed;
+    }
+
+    public boolean addSupplier(Supplier supplier) {
+        boolean added = this.suppliers.add(supplier);
+        if (added) {
+            supplier.getSuppliedParts().add(this);
+        }
+        return added;
+    }
+
+    public boolean removeSupplier(Supplier supplier) {
+        boolean removed = this.suppliers.remove(supplier);
+        if (removed) {
+            supplier.getSuppliedParts().remove(this);
+        }
+        return removed;
     }
 
     public Long getId() {
@@ -150,5 +207,31 @@ public class SparePart {
 
     public void setShelf(Shelf shelf) {
         this.shelf = shelf;
+    }
+
+    public Set<VehicleModel> getCompatibleVehicles() {
+        return compatibleVehicles;
+    }
+
+    public Set<Supplier> getSuppliers() {
+        return suppliers;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof SparePart other)) {
+            return false;
+        }
+        String keyA = partNumber == null ? "" : partNumber.trim().toLowerCase(Locale.ROOT);
+        String keyB = other.partNumber == null ? "" : other.partNumber.trim().toLowerCase(Locale.ROOT);
+        return Objects.equals(keyA, keyB);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(partNumber == null ? "" : partNumber.trim().toLowerCase(Locale.ROOT));
     }
 }
