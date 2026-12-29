@@ -1,7 +1,7 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: CategoryAndShelfServiceTest.java - Unit tests for Category (US-02) and Shelf (US-03) business rules
+ * File: CategoryAndShelfServiceTest.java - Unit tests for Category (US-02), Shelf (US-03), and Occupancy % (US-12)
  */
 package com.adu.cse305.inventory.unit;
 
@@ -26,16 +26,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
- * Verifies US-02 case-insensitive Category uniqueness (HTTP 409) and
- * US-03 Shelf positive-capacity & duplicate shelfCode rules (HTTP 400).
+ * Verifies US-02 case-insensitive Category uniqueness (HTTP 409),
+ * US-03 Shelf positive-capacity & duplicate shelfCode rules (HTTP 400),
+ * and US-12 live Shelf occupancy percentage calculation.
  */
 @ExtendWith(MockitoExtension.class)
 class CategoryAndShelfServiceTest {
@@ -90,7 +94,7 @@ class CategoryAndShelfServiceTest {
     }
 
     @Test
-    void shelfServiceRejectsNonPositiveCapacityAndDuplicateShelfCodeWithBadRequest() {
+    void shelfServiceEnforcesPositiveCapacityDuplicateGuardsAndOccupancyPercentages() {
         assertThrows(BadRequestException.class,
                 () -> shelfService.createShelf(new ShelfRequest("A1-S01", "Aisle-01", 0)));
         assertThrows(BadRequestException.class,
@@ -111,22 +115,37 @@ class CategoryAndShelfServiceTest {
         assertEquals("A2-S05", saved.shelfCode());
         assertEquals("Aisle-02", saved.aisleNumber());
         assertEquals(120, saved.capacity());
+        assertEquals(0.0, saved.occupancyPercentage());
 
         Shelf existing = new Shelf("A2-S05", "Aisle-02", 120);
         existing.setId(3L);
         when(shelfRepository.findByAisleNumberIgnoreCaseOrderByShelfCodeAsc("Aisle-02"))
                 .thenReturn(List.of(existing));
-        assertEquals(1, shelfService.listShelves("Aisle-02").size());
+        when(sparePartRepository.summarizeOccupancyByShelf())
+                .thenReturn(Collections.singletonList(new Object[]{3L, 50L, 2L}));
+
+        List<ShelfResponse> listed = shelfService.listShelves("Aisle-02");
+        assertEquals(1, listed.size());
+        assertEquals(50L, listed.get(0).occupiedUnits());
+        assertEquals(70L, listed.get(0).remainingCapacity());
+        assertEquals(41.67, listed.get(0).occupancyPercentage());
+        assertEquals(2L, listed.get(0).storedPartCount());
 
         when(shelfRepository.findById(3L)).thenReturn(Optional.of(existing));
         when(shelfRepository.existsByShelfCodeIgnoreCaseAndIdNot("A2-S05", 3L)).thenReturn(false);
         when(sparePartRepository.sumStockQuantityByShelfId(3L)).thenReturn(50L);
+        when(sparePartRepository.countByShelfId(3L)).thenReturn(2L);
 
         assertThrows(ShelfCapacityOverflowException.class,
                 () -> shelfService.updateShelf(3L, new ShelfRequest("A2-S05", "Aisle-02", 40)));
 
-        ShelfResponse resized = shelfService.updateShelf(3L, new ShelfRequest("A2-S05", "Aisle-02", 60));
-        assertEquals(60, resized.capacity());
+        // Exact boundary resize: capacity == occupiedUnits (50 == 50 -> 100.0%)
+        ShelfResponse resized = shelfService.updateShelf(3L, new ShelfRequest("A2-S05", "Aisle-02", 50));
+        assertEquals(50, resized.capacity());
+        assertEquals(100.0, resized.occupancyPercentage());
+
+        ShelfResponse fetched = shelfService.getShelfById(3L);
+        assertEquals(100.0, fetched.occupancyPercentage());
 
         when(shelfRepository.findById(404L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class, () -> shelfService.getShelfById(404L));
