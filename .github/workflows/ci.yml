@@ -1,0 +1,63 @@
+# Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
+# Author: Görkem Bozkaya - 251805044
+# File: ci.yml - Automated GitHub Actions CI pipeline for Spring Boot JUnit/JaCoCo & Angular builds (EN-01 / TSK-306)
+
+name: CSE305 Inventory System CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  backend-test-and-coverage:
+    name: Spring Boot 3 JUnit 5 + JaCoCo (>= 80%)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Run Unit, MockMvc Integration, Concurrency & NFR Tests with JaCoCo Gate
+        run: mvn -B -f backend/pom.xml clean test jacoco:report
+
+      - name: Upload JaCoCo Coverage HTML Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: backend/target/site/jacoco/
+
+  frontend-production-build:
+    name: Angular 19 Production Bundle Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Angular dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build Angular production bundle
+        working-directory: frontend
+        run: npm run build
