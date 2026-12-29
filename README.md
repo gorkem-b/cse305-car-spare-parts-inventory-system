@@ -14,9 +14,10 @@
   - **Sprint #2 (Done — 26 SP, Core MVP):** `US-05`, `US-06`, `US-07` (`TSK-201a` – `TSK-206`, `45 hrs`)
   - **Sprint #3 (Done — 26 SP + NFR/QA, Full Release `v1.0`):** `US-08`, `US-09`, `US-10`, `US-11`, `US-12`, `EN-01`, `OPS-01` (`TSK-301a` – `TSK-308`, `57 hrs`)
 
-## Project Links (Agile Tracking & Source Control)
+## Project Links (Agile Tracking, Source Control & Demo Video)
 - **GitHub Repository (`v1.0` Tagged):** https://github.com/gorkem-b/cse305-car-spare-parts-inventory-system
 - **Trello Sprint Board:** https://trello.com/b/a63UrxyR/cse305-car-spare-parts-inventory-control-system-%F0%9F%A7%B0
+- **Demo Video (YouTube — 5:43, Full Use Cases `US-01`–`US-12` + Live Selenium E2E):** https://youtu.be/G7y6y1235mc (https://www.youtube.com/watch?v=G7y6y1235mc)
 
 ---
 
