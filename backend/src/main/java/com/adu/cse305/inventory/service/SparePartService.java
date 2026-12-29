@@ -1,15 +1,18 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: SparePartService.java - Master SparePart registration, search, and HTTP 422 shelf capacity guards (US-04)
+ * File: SparePartService.java - Master SparePart CRUD, search, HTTP 422 shelf capacity guards, and US-12 relocation
  */
 package com.adu.cse305.inventory.service;
 
+import com.adu.cse305.inventory.dto.PartRelocationRequest;
+import com.adu.cse305.inventory.dto.PartRelocationResponse;
 import com.adu.cse305.inventory.dto.SparePartRequest;
 import com.adu.cse305.inventory.dto.SparePartResponse;
 import com.adu.cse305.inventory.entity.Category;
 import com.adu.cse305.inventory.entity.Shelf;
 import com.adu.cse305.inventory.entity.SparePart;
+import com.adu.cse305.inventory.exception.BadRequestException;
 import com.adu.cse305.inventory.exception.DuplicateResourceException;
 import com.adu.cse305.inventory.exception.ResourceNotFoundException;
 import com.adu.cse305.inventory.exception.ShelfCapacityOverflowException;
@@ -24,8 +27,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Implements SparePart master catalog CRUD, keyword/category search, mandatory 1:1..* links
- * to Category and Shelf, and remaining shelf capacity overflow rejection (HTTP 422).
+ * Implements SparePart master catalog CRUD, keyword/category search without nullable SQL parameters,
+ * mandatory 1:1..* links to Category and Shelf, and capacity-guarded shelf relocation (US-04, US-12).
  */
 @Service
 public class SparePartService {
@@ -48,12 +51,20 @@ public class SparePartService {
 
     @Transactional(readOnly = true)
     public List<SparePartResponse> searchCatalog(String query, Long categoryId) {
-        String normalizedPattern = (query != null && !query.isBlank())
-                ? "%" + query.trim().toLowerCase(Locale.ROOT) + "%"
-                : null;
-        return sparePartRepository.searchCatalog(normalizedPattern, categoryId).stream()
-                .map(SparePartResponse::fromEntity)
-                .toList();
+        boolean hasQuery = query != null && !query.isBlank();
+        String pattern = hasQuery ? "%" + query.trim().toLowerCase(Locale.ROOT) + "%" : null;
+
+        List<SparePart> results;
+        if (hasQuery && categoryId != null) {
+            results = sparePartRepository.searchByKeywordAndCategoryOrdered(pattern, categoryId);
+        } else if (hasQuery) {
+            results = sparePartRepository.searchByKeywordOrdered(pattern);
+        } else if (categoryId != null) {
+            results = sparePartRepository.findByCategoryIdOrdered(categoryId);
+        } else {
+            results = sparePartRepository.findAllCatalogOrdered();
+        }
+        return results.stream().map(SparePartResponse::fromEntity).toList();
     }
 
     @Transactional(readOnly = true)
@@ -117,6 +128,50 @@ public class SparePartService {
         return SparePartResponse.fromEntity(sparePartRepository.save(existing));
     }
 
+    /**
+     * Relocates a SparePart to a new target Shelf under pessimistic row-level locking (US-12 / TSK-305).
+     * Rejects and rolls back with HTTP 422 if target shelf free capacity < part.stockQuantity.
+     */
+    @Transactional
+    public PartRelocationResponse relocateSparePart(Long sparePartId, PartRelocationRequest request) {
+        if (request == null || request.targetShelfId() == null) {
+            throw new BadRequestException("targetShelfId is required for part relocation.");
+        }
+
+        SparePart part = sparePartRepository.findByIdForUpdate(sparePartId)
+                .orElseThrow(() -> new ResourceNotFoundException("SparePart not found with id: " + sparePartId));
+
+        Shelf sourceShelf = part.getShelf();
+        if (sourceShelf.getId().equals(request.targetShelfId())) {
+            throw new BadRequestException(
+                    "SparePart '" + part.getPartNumber() + "' is already located on Shelf '"
+                            + sourceShelf.getShelfCode() + "'.");
+        }
+
+        Shelf targetShelf = resolveShelf(request.targetShelfId());
+        long targetUsedUnits = sparePartRepository.sumStockQuantityByShelfId(targetShelf.getId());
+        int partQty = part.getStockQuantity();
+        enforceRemainingShelfCapacity(targetShelf, targetUsedUnits, partQty);
+
+        part.setShelf(targetShelf);
+        sparePartRepository.save(part);
+
+        long newTargetOccupied = targetUsedUnits + partQty;
+        double newOccupancyPct = Math.round((newTargetOccupied * 10000.0) / targetShelf.getCapacity()) / 100.0;
+
+        return new PartRelocationResponse(
+                part.getId(),
+                part.getPartNumber(),
+                part.getName(),
+                partQty,
+                sourceShelf.getId(),
+                sourceShelf.getShelfCode(),
+                targetShelf.getId(),
+                targetShelf.getShelfCode(),
+                newOccupancyPct
+        );
+    }
+
     @Transactional
     public void deleteSparePart(Long id) {
         SparePart existing = sparePartRepository.findById(id)
@@ -139,11 +194,6 @@ public class SparePartService {
                 .orElseThrow(() -> new ResourceNotFoundException("Shelf not found with id: " + shelfId));
     }
 
-    /**
-     * Enforces US-04 BDD Criterion #2:
-     * shelf.capacity - SUM(existing stockQuantity on shelf) >= new stockQuantity;
-     * rejects capacity overflow with HTTP 422 Unprocessable Entity.
-     */
     private void enforceRemainingShelfCapacity(Shelf shelf, long alreadyUsedUnits, int requestedUnits) {
         long remainingCapacity = shelf.getCapacity() - alreadyUsedUnits;
         if (requestedUnits > remainingCapacity) {

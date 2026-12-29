@@ -1,26 +1,28 @@
 <!--
-  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
   Author: Görkem Bozkaya - 251805044
-  File: app.component.html - Top navigation bar displaying authenticated staff role and Sprint #1 views
+  File: app.component.html - Top navigation bar displaying authenticated staff role and Release v1.0 views
 -->
 @if (authService.isLoggedIn()) {
   <header class="top-navbar">
     <div class="nav-inner">
       <div class="brand-block">
         <span class="brand-title">Car Spare Parts Inventory</span>
-        <span class="sprint-pill">Sprint #2 (PSI #2 — MVP)</span>
+        <span class="sprint-pill">Release v1.0 (PSI #3)</span>
       </div>
 
       <nav class="nav-links">
-        <a routerLink="/spare-parts" routerLinkActive="active-link">Spare Parts Catalog</a>
+        <a routerLink="/spare-parts" routerLinkActive="active-link">Spare Parts</a>
         <a routerLink="/stock-transactions" routerLinkActive="active-link">Transactions &amp; Audit</a>
         @if (authService.canViewLowStockAlerts()) {
           <a routerLink="/low-stock-alerts" routerLinkActive="active-link">Low-Stock Alerts</a>
         }
+        <a routerLink="/vehicles" routerLinkActive="active-link">Vehicles &amp; Fitment</a>
+        <a routerLink="/suppliers" routerLinkActive="active-link">Suppliers</a>
         <a routerLink="/categories" routerLinkActive="active-link">Categories</a>
         <a routerLink="/shelves" routerLinkActive="active-link">Shelves</a>
         <a routerLink="/staff" routerLinkActive="active-link">
-          {{ authService.isWarehouseManager() ? 'Staff Management' : 'My Staff Profile' }}
+          {{ authService.isWarehouseManager() ? 'Staff' : 'My Profile' }}
         </a>
       </nav>
 
@@ -30,7 +32,7 @@
             <span class="user-name">{{ session.fullName }} ({{ session.employeeNumber }})</span>
             <span class="role-badge">{{ authService.formatRole(session.role) }}</span>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="authService.logout()">
+          <button id="signOutBtn" type="button" class="btn btn-secondary btn-sm" (click)="authService.logout()">
             Sign Out
           </button>
         </div>

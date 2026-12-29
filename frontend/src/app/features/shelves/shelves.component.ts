@@ -1,19 +1,21 @@
 /*
- * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
  * Author: Görkem Bozkaya - 251805044
- * File: shelves.component.ts - Physical Shelf setup, aisleNumber filtering, and HTTP 400 validation UI (TSK-106)
+ * File: shelves.component.ts - Physical Shelf setup, aisle filter, occupancy %, and US-12 part relocation UI
  */
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { InventoryApiService } from '../../core/inventory-api.service';
-import { Shelf } from '../../models/shelf.model';
 import { formatHttpError } from '../../models/api-error.model';
+import { Shelf } from '../../models/shelf.model';
+import { SparePart } from '../../models/spare-part.model';
 
 @Component({
   selector: 'app-shelves',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule],
+  imports: [FormsModule, ReactiveFormsModule, DecimalPipe],
   templateUrl: './shelves.component.html',
   styleUrl: './shelves.component.css'
 })
@@ -23,12 +25,18 @@ export class ShelvesComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
 
   readonly shelves = signal<Shelf[]>([]);
+  readonly allShelves = signal<Shelf[]>([]);
+  readonly allSpareParts = signal<SparePart[]>([]);
   readonly knownAisles = signal<string[]>([]);
   readonly aisleFilter = signal('');
   readonly errorBanner = signal<string | null>(null);
   readonly successBanner = signal<string | null>(null);
   readonly modalOpen = signal(false);
   readonly editingShelfId = signal<number | null>(null);
+
+  readonly relocateModalOpen = signal(false);
+  readonly selectedRelocatePartId = signal<number>(0);
+  readonly selectedTargetShelfId = signal<number>(0);
 
   readonly shelfForm = this.fb.nonNullable.group({
     shelfCode: ['', [Validators.required, Validators.maxLength(50)]],
@@ -44,6 +52,7 @@ export class ShelvesComponent implements OnInit {
   refreshAisleOptions(): void {
     this.api.listShelves().subscribe({
       next: (all) => {
+        this.allShelves.set(all);
         const distinct = Array.from(new Set(all.map((s) => s.aisleNumber))).sort();
         this.knownAisles.set(distinct);
       }
@@ -127,6 +136,54 @@ export class ShelvesComponent implements OnInit {
     this.api.deleteShelf(shelf.id).subscribe({
       next: () => {
         this.successBanner.set(`Deleted Shelf '${shelf.shelfCode}'.`);
+        this.refreshAisleOptions();
+        this.loadShelves();
+      },
+      error: (err: unknown) => this.errorBanner.set(formatHttpError(err))
+    });
+  }
+
+  openRelocateModal(): void {
+    this.errorBanner.set(null);
+    this.refreshAisleOptions();
+    this.api.searchSpareParts().subscribe({
+      next: (parts) => {
+        this.allSpareParts.set(parts);
+        const firstPart = parts[0];
+        this.selectedRelocatePartId.set(firstPart?.id ?? 0);
+        const candidateShelf = this.allShelves().find((s) => s.id !== firstPart?.shelfId) ?? this.allShelves()[0];
+        this.selectedTargetShelfId.set(candidateShelf?.id ?? 0);
+        this.relocateModalOpen.set(true);
+      },
+      error: (err: unknown) => this.errorBanner.set(formatHttpError(err))
+    });
+  }
+
+  closeRelocateModal(): void {
+    this.relocateModalOpen.set(false);
+  }
+
+  selectedPartForRelocation(): SparePart | undefined {
+    return this.allSpareParts().find((p) => p.id === Number(this.selectedRelocatePartId()));
+  }
+
+  selectedDestinationShelf(): Shelf | undefined {
+    return this.allShelves().find((s) => s.id === Number(this.selectedTargetShelfId()));
+  }
+
+  confirmRelocation(): void {
+    const partId = Number(this.selectedRelocatePartId());
+    const targetShelfId = Number(this.selectedTargetShelfId());
+    if (!partId || !targetShelfId) {
+      return;
+    }
+    this.errorBanner.set(null);
+    this.api.relocateSparePart(partId, targetShelfId).subscribe({
+      next: (res) => {
+        this.relocateModalOpen.set(false);
+        this.successBanner.set(
+          `Relocated '${res.partNumber}' (${res.movedStockQuantity} units) from '${res.sourceShelfCode}' to '${res.targetShelfCode}' (${res.targetShelfOccupancyPercentage}% utilized).`
+        );
         this.refreshAisleOptions();
         this.loadShelves();
       },
