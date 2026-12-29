@@ -1,0 +1,244 @@
+<!--
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
+  Author: Görkem Bozkaya - 251805044
+  File: vehicles.component.html - VehicleModel catalog & M:N Mechanic Fitment / Shelf Locator UI (US-08, US-09)
+-->
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Vehicle Models &amp; Compatibility Fitment Matrix (US-08, US-09)</h1>
+      <p class="subtitle">
+        Maintain normalized automobile models (make, modelName, productionYear) and query compatible SpareParts with live stockQuantity and shelfCode.
+      </p>
+    </div>
+
+    @if (authService.canMutateVehicleAndFitment()) {
+      <button
+        id="openVehicleModalBtn"
+        type="button"
+        class="btn btn-primary"
+        (click)="openCreateModal()">
+        + Register Vehicle Model
+      </button>
+    }
+  </div>
+
+  @if (errorBanner(); as err) {
+    <div id="vehicleErrorBanner" class="error-banner" role="alert">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="errorBanner.set(null)">Dismiss</button>
+    </div>
+  }
+
+  @if (successBanner(); as msg) {
+    <div id="vehicleSuccessBanner" class="success-banner">{{ msg }}</div>
+  }
+
+  <div class="split-grid">
+    <!-- Left Card: US-08 VehicleModel Master Directory -->
+    <div class="card">
+      <h2 class="panel-title">Supported Automobile Directory (US-08)</h2>
+      <div class="toolbar">
+        <input
+          id="vehicleSearchInput"
+          type="text"
+          class="input-control"
+          placeholder="Search make, modelName, or year (e.g. Toyota Corolla 2021)..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)" />
+        @if (searchQuery()) {
+          <button type="button" class="btn btn-secondary" (click)="clearSearch()">Reset</button>
+        }
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Make</th>
+            <th>Model Name</th>
+            <th>Year</th>
+            <th>Fitment Links</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (vm of vehicles(); track vm.id) {
+            <tr [class.active-row]="selectedVehicleId() === vm.id">
+              <td><strong>{{ vm.make }}</strong></td>
+              <td>{{ vm.modelName }}</td>
+              <td><code>{{ vm.productionYear }}</code></td>
+              <td><span class="badge">{{ vm.compatiblePartCount }} parts</span></td>
+              <td class="actions-cell">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="selectVehicleForFitment(vm.id)">
+                  Locate Parts
+                </button>
+                @if (authService.canMutateVehicleAndFitment()) {
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="openEditModal(vm)">Edit</button>
+                  <button type="button" class="btn btn-danger btn-sm" (click)="removeVehicle(vm)">Delete</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty-state">
+                No VehicleModel records match the current search filter.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Right Card: US-09 Mechanic Vehicle Fitment & Shelf Locator -->
+    <div class="card">
+      <h2 class="panel-title">Mechanic Vehicle Fitment &amp; Shelf Locator (US-09)</h2>
+
+      <div class="locator-bar">
+        <label for="fitmentVehicleSelect">Target Vehicle Model</label>
+        <select
+          id="fitmentVehicleSelect"
+          class="select-control"
+          [ngModel]="selectedVehicleId()"
+          (ngModelChange)="selectVehicleForFitment($event)">
+          <option [ngValue]="null">-- Select VehicleModel to Inspect Fitment --</option>
+          @for (vm of vehicles(); track vm.id) {
+            <option [ngValue]="vm.id">{{ vm.make }} {{ vm.modelName }} ({{ vm.productionYear }})</option>
+          }
+        </select>
+      </div>
+
+      @if (authService.canMutateVehicleAndFitment() && selectedVehicleId() !== null) {
+        <div class="link-toolbar">
+          <select
+            id="fitmentPartSelect"
+            class="select-control"
+            [ngModel]="selectedPartToLink()"
+            (ngModelChange)="selectedPartToLink.set(+$event)">
+            @for (part of allSpareParts(); track part.id) {
+              <option [ngValue]="part.id">
+                {{ part.partNumber }} — {{ part.name }} ({{ part.brand }})
+              </option>
+            }
+          </select>
+          <button
+            id="linkFitmentBtn"
+            type="button"
+            class="btn btn-primary"
+            [disabled]="allSpareParts().length === 0"
+            (click)="linkSelectedPart()">
+            + Link Compatible Part
+          </button>
+        </div>
+      }
+
+      <table id="compatiblePartsTable" class="data-table">
+        <thead>
+          <tr>
+            <th>Part Number</th>
+            <th>Part Name &amp; Brand</th>
+            <th>Shelf (Aisle)</th>
+            <th>Live Stock</th>
+            <th>Price</th>
+            @if (authService.canMutateVehicleAndFitment()) {
+              <th>Fitment</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (part of compatibleParts(); track part.id) {
+            <tr>
+              <td><code>{{ part.partNumber }}</code></td>
+              <td><strong>{{ part.name }}</strong> <span class="muted-sub">({{ part.brand }})</span></td>
+              <td><code>{{ part.shelfCode }}</code> <span class="muted-sub">({{ part.aisleNumber }})</span></td>
+              <td><strong>{{ part.stockQuantity }}</strong></td>
+              <td>{{ part.unitPrice | currency:'USD':'symbol':'1.2-2' }}</td>
+              @if (authService.canMutateVehicleAndFitment()) {
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-sm"
+                    (click)="unlinkPart(part)">
+                    Unlink
+                  </button>
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="authService.canMutateVehicleAndFitment() ? 6 : 5" class="empty-state">
+                {{ selectedVehicleId() === null
+                  ? 'Select a VehicleModel above to inspect compatible SpareParts.'
+                  : 'No compatible SpareParts linked to ' + selectedVehicleLabel() + ' yet.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (modalOpen() && authService.canMutateVehicleAndFitment()) {
+  <div class="modal-backdrop">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>{{ editingVehicleId() === null ? 'Register VehicleModel' : 'Update VehicleModel' }}</h2>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModal()">Close</button>
+      </div>
+
+      @if (errorBanner(); as modalErr) {
+        <div class="error-banner" role="alert">
+          <span>{{ modalErr }}</span>
+        </div>
+      }
+
+      <form [formGroup]="vehicleForm" (ngSubmit)="saveVehicle()">
+        <div class="form-field">
+          <label for="vehicleMakeInput">Automobile Make</label>
+          <input
+            id="vehicleMakeInput"
+            type="text"
+            class="input-control"
+            formControlName="make"
+            placeholder="e.g. Toyota" />
+          @if (vehicleForm.controls.make.touched && vehicleForm.controls.make.invalid) {
+            <div class="field-error">Vehicle make is required.</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="vehicleModelInput">Model Name</label>
+          <input
+            id="vehicleModelInput"
+            type="text"
+            class="input-control"
+            formControlName="modelName"
+            placeholder="e.g. Corolla" />
+          @if (vehicleForm.controls.modelName.touched && vehicleForm.controls.modelName.invalid) {
+            <div class="field-error">Vehicle modelName is required.</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="vehicleYearInput">Production Year (1950–2100)</label>
+          <input
+            id="vehicleYearInput"
+            type="number"
+            class="input-control"
+            formControlName="productionYear" />
+          @if (vehicleForm.controls.productionYear.touched && vehicleForm.controls.productionYear.invalid) {
+            <div class="field-error">Production year must be between 1950 and 2100.</div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+          <button id="saveVehicleBtn" type="submit" class="btn btn-primary">Save VehicleModel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

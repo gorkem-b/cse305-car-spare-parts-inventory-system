@@ -1,0 +1,71 @@
+/*
+ * Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
+ * Author: Görkem Bozkaya - 251805044
+ * File: vehicles.component.css - Layout styles for VehicleModel catalog & M:N fitment locator views (US-08, US-09)
+ */
+.split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-title {
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
+  color: #0f172a;
+}
+
+.toolbar {
+  display: flex;
+  gap: 0.65rem;
+  margin-bottom: 0.9rem;
+}
+
+.locator-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.locator-bar label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.link-toolbar {
+  display: flex;
+  gap: 0.65rem;
+  margin-bottom: 0.95rem;
+  padding: 0.65rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.link-toolbar .select-control {
+  flex: 1;
+}
+
+.active-row td {
+  background-color: #eff6ff;
+}
+
+.actions-cell {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.muted-sub {
+  color: #64748b;
+  font-size: 0.82rem;
+}
