@@ -1,7 +1,7 @@
 <!--
-  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #1
+  Student: Görkem Bozkaya | Student ID: 251805044 | Course: CSE305 Software Engineering - Sprint #3
   Author: Görkem Bozkaya - 251805044
-  File: pom.xml - Maven build descriptor for Car Spare Parts Inventory Control System (Sprint #1)
+  File: pom.xml - Maven build descriptor for Car Spare Parts Inventory Control System (Release v1.0)
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -17,9 +17,9 @@
 
     <groupId>com.adu.cse305</groupId>
     <artifactId>car-spare-parts-inventory-backend</artifactId>
-    <version>1.0.0-SPRINT1</version>
-    <name>Car Spare Parts Inventory Control System - Backend (Sprint #1)</name>
-    <description>CSE305 Software Engineering Sprint #1 Working Increment (PSI #1) - US-01 to US-04</description>
+    <version>1.0.0</version>
+    <name>Car Spare Parts Inventory Control System - Backend (v1.0)</name>
+    <description>CSE305 Software Engineering Full Release v1.0 (PSI #3) - US-01 to US-12, EN-01, OPS-01</description>
 
     <properties>
         <!-- Compile bytecode targeting Java 21 LTS for Spring/JaCoCo compatibility -->
@@ -27,6 +27,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <springdoc.version>2.8.5</springdoc.version>
         <jacoco.version>0.8.12</jacoco.version>
+        <selenium.version>4.27.0</selenium.version>
     </properties>
 
     <dependencies>
@@ -79,7 +80,7 @@
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- Automated Testing: JUnit 5, MockMvc, Spring Security Test, and H2 -->
+        <!-- Automated Testing: JUnit 5, MockMvc, Spring Security Test, H2, and Selenium WebDriver 4 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -93,6 +94,12 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+            <version>${selenium.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -115,6 +122,9 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <argLine>@{argLine} -Dnet.bytebuddy.experimental=true -XX:+EnableDynamicAgentLoading</argLine>
+                    <excludes>
+                        <exclude>**/system/*Selenium*Test.java</exclude>
+                    </excludes>
                 </configuration>
             </plugin>
 
@@ -178,4 +188,38 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Dedicated profile running live Selenium WebDriver system & NFR tests against full-stack deployment -->
+        <profile>
+            <id>selenium-e2e</id>
+            <properties>
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <excludes combine.self="override"/>
+                            <includes>
+                                <include>**/system/*Selenium*Test.java</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>jacoco-check</id>
+                                <phase>none</phase>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
